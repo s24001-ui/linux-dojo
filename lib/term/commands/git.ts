@@ -1,5 +1,5 @@
 import type { Env } from '../env'
-import { HOME, exists, isDir, isFile, parentOf, type Fs } from '../fs'
+import { HOME, exists, isDir, isFile, parentOf, type Fs, type Tone } from '../fs'
 import { distance } from '../text'
 
 /* ---------- git（疑似） ----------
@@ -13,6 +13,7 @@ import { distance } from '../text'
 type Tree = Record<string, string> // リポジトリのルートからの相対パス → ファイルの中身
 type Commit = { id: string; msg: string; date: string; tree: Tree; parents?: string[] }
 type Op = { t: ' ' | '+' | '-'; s: string }
+type TLine = { text: string; tone?: Tone } // 色つきの1行（git status / git diff の出力用）
 
 const BLANK = ' ' // 空行（空文字だと高さがなくなるので、空白を1つ入れる）
 export const GIT_SUBS = ['init', 'status', 'add', 'commit', 'log', 'diff', 'branch', 'checkout', 'switch', 'merge', 'remote', 'push', 'pull', 'clone']
@@ -146,7 +147,7 @@ function lineDiff(a: string[], b: string[]): Op[] {
 }
 
 // 変更のある範囲（前後3行つき）を、diff の「@@ ... @@」の形にする
-function hunk(ops: Op[]): string[] {
+function hunk(ops: Op[]): TLine[] {
   const hit = ops.map((o, k) => (o.t === ' ' ? -1 : k)).filter((k) => k >= 0)
   if (!hit.length) return []
   const from = Math.max(0, hit[0] - 3)
@@ -158,21 +159,23 @@ function hunk(ops: Op[]): string[] {
   const aLen = part.filter((o) => o.t !== '+').length
   const bLen = part.filter((o) => o.t !== '-').length
   const range = (start: number, len: number) => (len === 1 ? `${start}` : `${len === 0 ? start - 1 : start},${len}`)
-  return [`@@ -${range(aStart, aLen)} +${range(bStart, bLen)} @@`, ...part.map((o) => o.t + o.s)]
+  const tone = (t: Op['t']): Tone | undefined => (t === '+' ? 'green' : t === '-' ? 'red' : undefined) // 追加は緑、削除は赤
+  return [{ text: `@@ -${range(aStart, aLen)} +${range(bStart, bLen)} @@`, tone: 'cyan' }, ...part.map((o) => ({ text: o.t + o.s, tone: tone(o.t) }))]
 }
 
 // 2つの状態（ファイルの一覧）の違いを、git diff の形で出す
-function diffTrees(a: Tree, b: Tree): string[] {
-  const out: string[] = []
+function diffTrees(a: Tree, b: Tree): TLine[] {
+  const out: TLine[] = []
+  const header = (...xs: string[]) => out.push(...xs.map((text) => ({ text, tone: 'bold' as const }))) // diff の見出し行は太字
   for (const p of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
     const x = a[p]
     const y = b[p]
     if (x === y) continue
-    out.push(`diff --git a/${p} b/${p}`)
-    if (x === undefined) out.push('new file mode 100644', `index 0000000..${blob(y ?? '')}`)
-    else if (y === undefined) out.push('deleted file mode 100644', `index ${blob(x)}..0000000`)
-    else out.push(`index ${blob(x)}..${blob(y)} 100644`)
-    out.push(x === undefined ? '--- /dev/null' : `--- a/${p}`, y === undefined ? '+++ /dev/null' : `+++ b/${p}`)
+    header(`diff --git a/${p} b/${p}`)
+    if (x === undefined) header('new file mode 100644', `index 0000000..${blob(y ?? '')}`)
+    else if (y === undefined) header('deleted file mode 100644', `index ${blob(x)}..0000000`)
+    else header(`index ${blob(x)}..${blob(y)} 100644`)
+    header(x === undefined ? '--- /dev/null' : `--- a/${p}`, y === undefined ? '+++ /dev/null' : `+++ b/${p}`)
     out.push(...hunk(lineDiff(toLines(x ?? ''), toLines(y ?? ''))))
   }
   return out
@@ -195,25 +198,26 @@ function compare(head: Tree, index: Tree, work: Tree) {
 }
 
 // git status の表示
-function statusLines(fs: Fs, root: string, cwd: string, index = readIndex(fs, root)): string[] {
+function statusLines(fs: Fs, root: string, cwd: string, index = readIndex(fs, root)): TLine[] {
   const commits = branchCommits(fs, root)
   const branch = currentBranch(fs, root)
   const st = compare(commits.at(-1)?.tree ?? {}, index, workTree(fs, root))
   const show = (rel: string) => relTo(cwd, `${base(root)}/${rel}`)
-  const out = [`On branch ${branch}`]
+  const out: TLine[] = [{ text: `On branch ${branch}` }]
+  const add = (...xs: string[]) => out.push(...xs.map((text) => ({ text })))
   const tracking = readJson<Record<string, string>>(fs, gitFile(root, 'tracking'), {})
-  if (tracking[branch]) out.push(`Your branch is up to date with '${tracking[branch]}'.`)
-  if (!commits.length) out.push(BLANK, 'No commits yet')
+  if (tracking[branch]) add(`Your branch is up to date with '${tracking[branch]}'.`)
+  if (!commits.length) add(BLANK, 'No commits yet')
   if (st.staged.length) {
-    out.push(BLANK, 'Changes to be committed:', commits.length ? '  (use "git restore --staged <file>..." to unstage)' : '  (use "git rm --cached <file>..." to unstage)')
-    for (const [label, p] of st.staged) out.push(`\t${(label + ':').padEnd(12)}${show(p)}`)
+    add(BLANK, 'Changes to be committed:', commits.length ? '  (use "git restore --staged <file>..." to unstage)' : '  (use "git rm --cached <file>..." to unstage)')
+    for (const [label, p] of st.staged) out.push({ text: `\t${(label + ':').padEnd(12)}${show(p)}`, tone: 'green' }) // ステージ済みは緑
   }
   if (st.unstaged.length) {
-    out.push(BLANK, 'Changes not staged for commit:', '  (use "git add <file>..." to update what will be committed)', '  (use "git restore <file>..." to discard changes in working directory)')
-    for (const [label, p] of st.unstaged) out.push(`\t${(label + ':').padEnd(12)}${show(p)}`)
+    add(BLANK, 'Changes not staged for commit:', '  (use "git add <file>..." to update what will be committed)', '  (use "git restore <file>..." to discard changes in working directory)')
+    for (const [label, p] of st.unstaged) out.push({ text: `\t${(label + ':').padEnd(12)}${show(p)}`, tone: 'red' }) // 未ステージは赤
   }
   if (st.untracked.length) {
-    out.push(BLANK, 'Untracked files:', '  (use "git add <file>..." to include in what will be committed)')
+    add(BLANK, 'Untracked files:', '  (use "git add <file>..." to include in what will be committed)')
     const names = new Set<string>()
     for (const p of st.untracked) {
       const top = p.split('/')[0]
@@ -221,13 +225,13 @@ function statusLines(fs: Fs, root: string, cwd: string, index = readIndex(fs, ro
       if (p.includes('/') && !Object.keys(index).some((k) => k.startsWith(top + '/'))) names.add(show(top) + '/')
       else names.add(show(p))
     }
-    for (const n of names) out.push(`\t${n}`)
+    for (const n of names) out.push({ text: `\t${n}`, tone: 'red' }) // 未追跡は赤
   }
   if (!st.staged.length && !st.unstaged.length && !st.untracked.length) {
-    if (commits.length) out.push('nothing to commit, working tree clean')
-    else out.push(BLANK, 'nothing to commit (create/copy files and use "git add" to track)')
+    if (commits.length) add('nothing to commit, working tree clean')
+    else add(BLANK, 'nothing to commit (create/copy files and use "git add" to track)')
   } else if (!st.staged.length) {
-    out.push(BLANK, st.unstaged.length ? 'no changes added to commit (use "git add" and/or "git commit -a")' : 'nothing added to commit but untracked files present (use "git add" to track)')
+    add(BLANK, st.unstaged.length ? 'no changes added to commit (use "git add" and/or "git commit -a")' : 'nothing added to commit but untracked files present (use "git add" to track)')
   }
   return out
 }
@@ -306,8 +310,8 @@ function gitCommit(e: Env, root: string) {
   const changed = [...new Set([...Object.keys(head), ...Object.keys(index)])].filter((p) => head[p] !== index[p]).sort()
   if (!changed.length) {
     const lines = statusLines(e.fs, root, e.cwd, index)
-    const last = lines.pop() ?? ''
-    lines.forEach((l) => e.say(l))
+    const last = lines.pop()?.text ?? ''
+    lines.forEach((l) => e.say(l.text, l.tone))
     return e.err(last)
   }
   if (!msg) return e.err('Aborting commit due to empty commit message.')
@@ -350,7 +354,7 @@ function gitLog(e: Env, root: string) {
     .reverse()
     .forEach(({ c, latest }) => {
       if (oneline) return e.say(`${c.id.slice(0, 7)} ${latest ? tip + ' ' : ''}${c.msg}`)
-      e.say(`commit ${c.id}${latest ? ' ' + tip : ''}`)
+      e.say(`commit ${c.id}${latest ? ' ' + tip : ''}`, 'yellow')
       e.say('Author: student <student@example.com>')
       e.say(`Date:   ${c.date}`)
       e.say(BLANK)
@@ -362,12 +366,12 @@ function gitLog(e: Env, root: string) {
 function gitDiff(e: Env, root: string) {
   const index = readIndex(e.fs, root)
   if (e.rest.includes('--staged') || e.rest.includes('--cached')) {
-    return diffTrees(branchCommits(e.fs, root).at(-1)?.tree ?? {}, index).forEach((l) => e.say(l))
+    return diffTrees(branchCommits(e.fs, root).at(-1)?.tree ?? {}, index).forEach((l) => e.say(l.text, l.tone))
   }
   const work = workTree(e.fs, root)
   const now: Tree = {}
   for (const p of Object.keys(index)) if (work[p] !== undefined) now[p] = work[p]
-  diffTrees(index, now).forEach((l) => e.say(l))
+  diffTrees(index, now).forEach((l) => e.say(l.text, l.tone))
 }
 
 
@@ -386,7 +390,7 @@ function gitBranch(e: Env, root: string) {
   const refs = readBranches(e.fs, root)
   const current = currentBranch(e.fs, root)
   if (!args.length) {
-    Object.keys(refs).sort().forEach((name) => e.say(`${name === current ? '* ' : '  '}${name}`))
+    Object.keys(refs).sort().forEach((name) => e.say(`${name === current ? '* ' : '  '}${name}`, name === current ? 'green' : undefined))
     return
   }
   if (args[0] === '-d' || args[0] === '-D') {
@@ -589,7 +593,7 @@ export function gitCommand(e: Env) {
   if (sub === 'clone') return gitClone(e)
   const root = gitRoot(e.fs, e.cwd)
   if (!root) return e.err('fatal: not a git repository (or any of the parent directories): .git')
-  if (sub === 'status') return statusLines(e.fs, root, e.cwd).forEach((l) => e.say(l))
+  if (sub === 'status') return statusLines(e.fs, root, e.cwd).forEach((l) => e.say(l.text, l.tone))
   if (sub === 'add') return gitAdd(e, root)
   if (sub === 'commit') return gitCommit(e, root)
   if (sub === 'log') return gitLog(e, root)

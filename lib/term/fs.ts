@@ -5,7 +5,9 @@
 export type Fs = Record<string, string | null>
 export type TermState = { fs: Fs; cwd: string }
 // in=入力した行 / out=実行結果 / err=英文エラー / note=日本語の解説・もしかして候補
-export type Line = { kind: 'in' | 'out' | 'err' | 'note'; text: string }
+// 行の色（git status の緑・赤など）。付けない行は、種類（kind）ごとの色になる
+export type Tone = 'red' | 'green' | 'yellow' | 'cyan' | 'bold'
+export type Line = { kind: 'in' | 'out' | 'err' | 'note'; text: string; tone?: Tone }
 
 export const HOME = '/home/student'
 export const MODES_FILE = '/.sim-modes' // 権限（chmod）の表を JSON で入れる隠しファイル。ls・補完・ファイルツリーには出さない

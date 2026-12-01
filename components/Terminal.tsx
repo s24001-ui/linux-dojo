@@ -97,6 +97,8 @@ export function useTerminal(initialFs: Fs, initialCwd: string = HOME, preload: L
 export type Term = ReturnType<typeof useTerminal>
 
 const COLOR: Record<Line['kind'], string> = { in: 'text-[#9ad0ff]', out: '', err: 'text-[#ff8a80]', note: 'text-[#ffd479]' }
+// 行に色（tone）がついているときは、種類の色より優先する（git status の緑・赤など）
+const TONE: Record<NonNullable<Line['tone']>, string> = { red: 'text-[#ff7b72]', green: 'text-[#7ee787]', yellow: 'text-[#e3b341]', cyan: 'text-[#56d4dd]', bold: 'font-bold' }
 
 // 疑似ターミナルの表示：Enterで実行、↑↓で過去の入力を呼び出す。新しい行が増えたら最下部へスクロール
 export default function Terminal({ term, className = 'h-72' }: { term: Term; className?: string }) {
@@ -162,7 +164,7 @@ export default function Terminal({ term, className = 'h-72' }: { term: Term; cla
       aria-label="疑似ターミナル"
     >
       {term.lines.map((l, i) => (
-        <div key={i} className={`whitespace-pre-wrap break-all ${COLOR[l.kind]}`}>
+        <div key={i} className={`whitespace-pre-wrap break-all ${l.tone ? TONE[l.tone] : COLOR[l.kind]}`}>
           {l.text}
         </div>
       ))}

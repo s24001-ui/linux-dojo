@@ -9,7 +9,7 @@ import { GIT_SUBS, gitSnapshot } from './term/commands/git'
 // 中身は lib/term/ に分けてある：fs.ts（ファイルシステム）/ text.ts（エラーの日本語解説）/ env.ts / commands/（コマンドごと）
 // 他のファイルは今までどおり、ここ（'@/lib/terminal'）から読み込めばよい。
 export { HOME, makeFs, exists, isDir, isFile, resolve, getMode, shortPath, diffFs } from './term/fs'
-export type { Fs, TermState, Line } from './term/fs'
+export type { Fs, TermState, Line, Tone } from './term/fs'
 export { gitSnapshot } from './term/commands/git'
 export type { GitSnapshot } from './term/commands/git'
 
@@ -148,7 +148,7 @@ function execSingle(state: TermState, tokens: string[], stdin?: string[], piped 
     args: rest.filter((a) => !/^-[A-Za-z]+$/.test(a)),
     flags: rest.filter((a) => /^-[A-Za-z]+$/.test(a)).map((a) => a.slice(1)).join(''),
     R: (p) => resolve(state.cwd, p),
-    say: (text) => out.push({ kind: 'out', text }),
+    say: (text, tone) => out.push(tone ? { kind: 'out', text, tone } : { kind: 'out', text }),
     err(text) {
       error = true
       out.push({ kind: 'err', text })
