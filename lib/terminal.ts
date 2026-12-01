@@ -1,3 +1,5 @@
+import { invalidOption } from './supported'
+
 // 疑似ターミナルの中身（F-03 疑似ファイルシステム / F-04 基本コマンド / F-08 エラー表示）。
 // ブラウザ内のメモリだけで動き、DBには何も保存しない。
 //
@@ -366,8 +368,9 @@ const commands: Record<string, (e: Env) => void> = {
     if (!e.args.length) return e.err('rm: missing operand')
     for (const a of e.args) {
       const t = e.R(a)
-      if (!exists(e.fs, t)) e.err(`rm: cannot remove '${a}': No such file or directory`)
-      else if (isDir(e.fs, t) && !e.flags.includes('r')) e.err(`rm: cannot remove '${a}': Is a directory`)
+      if (!exists(e.fs, t)) {
+        if (!e.flags.includes('f')) e.err(`rm: cannot remove '${a}': No such file or directory`) // -f は「無くてもエラーにしない」
+      } else if (isDir(e.fs, t) && !e.flags.includes('r')) e.err(`rm: cannot remove '${a}': Is a directory`)
       else if (t === '/' || t === HOME || e.cwd.startsWith(t + '/') || e.cwd === t) e.err(`rm: refusing to remove '${a}'`)
       else e.fs = dropModes(Object.fromEntries(Object.entries(e.fs).filter(([k]) => k !== t && !k.startsWith(t + '/'))), t)
     }
@@ -1222,8 +1225,14 @@ function execSingle(state: TermState, tokens: string[], stdin?: string[], piped 
   }
 
   const run = Object.hasOwn(commands, cmd) ? commands[cmd] : null
-  if (run) run(env)
-  else {
+  if (run) {
+    // supported.ts の一覧にないオプションは、黙って無視せずエラーにする
+    const bad = invalidOption(cmd, rest)
+    if (bad) {
+      env.err(bad.message)
+      out.push({ kind: 'note', text: `💡 ${bad.hint}` })
+    } else run(env)
+  } else {
     env.err(`bash: ${cmd}: command not found`)
     const s = suggest(cmd)
     if (s) out.push({ kind: 'note', text: `💡 もしかして：${s}` })
