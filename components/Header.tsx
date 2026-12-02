@@ -16,7 +16,7 @@ export default function Header({ isTeacher = false }: { isTeacher?: boolean }) {
   const active = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
 
   return (
-    <header className="border-b border-[#444] bg-[#e8e8e8]">
+    <header className="sticky top-0 z-50 border-b border-[#444] bg-[#e8e8e8]">
       <div className="mx-auto flex h-[3.25rem] max-w-6xl flex-nowrap items-center justify-between gap-x-6 overflow-x-auto px-4 py-2">
         <Link
           href="/"
