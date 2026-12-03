@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
 
 // S-01 ⑤：認証に失敗・キャンセルしたときに表示するメッセージ
@@ -50,6 +51,16 @@ export default function LoginPage() {
 
       {/* ヘッダー以外は、残りの高さの中央に置く（pb で、見た目の中心を少し上にする） */}
       <main className="flex flex-1 flex-col items-center justify-center px-4 pb-16">
+        {/* マスコットキャラクター（しろくま） */}
+        <Image
+          src="/mascot.webp"
+          alt="ハチマキをしめたしろくまが、ターミナルを抱えているイラスト"
+          width={480}
+          height={480}
+          priority
+          className="mb-6 h-40 w-40 sm:h-52 sm:w-52"
+        />
+
         {/* ② アプリの説明文 */}
         <p className="text-center text-xl sm:text-2xl">
           ブラウザでLinuxコマンドを安全に練習できます
