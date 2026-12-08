@@ -10,7 +10,7 @@ import Terminal, { useTerminal } from './Terminal'
 import SaveError from './SaveError'
 import FileTree from './FileTree'
 
-export default function RepairView({ mission }: { mission: RepairRow }) {
+export default function RepairView({ mission, nextId }: { mission: RepairRow; nextId: number | null }) {
   const s = mission.setup
   const cwd0 = s.cwd ? toAbs(s.cwd) : '/home/student'
   // エラーが表示された状態から始める
@@ -57,6 +57,7 @@ export default function RepairView({ mission }: { mission: RepairRow }) {
       <div className="flex flex-wrap gap-3">
         <button className="btn btn-sub" onClick={() => { term.reset(); setHints(0) }}>リセット</button>
         <Link href="/repair" className="btn">一覧へ戻る</Link>
+        {done && nextId !== null && <Link href={`/repair/${nextId}`} className="btn">次の問題へ</Link>}
       </div>
     </div>
   )

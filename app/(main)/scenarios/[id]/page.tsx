@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import ScenarioView from '@/components/ScenarioView'
-import { getScenario } from '@/lib/db'
+import { getScenario, getScenarios } from '@/lib/db'
 
 // S-15 シナリオ画面
 export default function ScenarioPage({ params }: PageProps<'/scenarios/[id]'>) {
@@ -16,5 +16,8 @@ async function Scenario({ params }: { params: PageProps<'/scenarios/[id]'>['para
   const { id } = await params
   const scenario = /^\d+$/.test(id) ? await getScenario(Number(id)) : null
   if (!scenario) notFound()
-  return <ScenarioView scenario={scenario} />
+  const scenarios = await getScenarios()
+  const index = scenarios.findIndex((item) => item.id === scenario.id)
+  const nextId = scenarios[index + 1]?.id ?? null
+  return <ScenarioView scenario={scenario} nextId={nextId} />
 }

@@ -10,7 +10,7 @@ import Terminal, { useTerminal } from './Terminal'
 import SaveError from './SaveError'
 import FileTree from './FileTree'
 
-export default function ScenarioView({ scenario }: { scenario: ScenarioRow }) {
+export default function ScenarioView({ scenario, nextId }: { scenario: ScenarioRow; nextId: number | null }) {
   const s = scenario.setup
   const term = useTerminal(makeFs(s.fs), s.cwd ? toAbs(s.cwd) : undefined)
   const [hints, setHints] = useState<number[]>(s.goals.map(() => 0)) // 目標ごとのヒント段階
@@ -61,6 +61,7 @@ export default function ScenarioView({ scenario }: { scenario: ScenarioRow }) {
       <div className="flex flex-wrap gap-3">
         <button className="btn btn-sub" onClick={() => { term.reset(); setHints(s.goals.map(() => 0)) }}>リセット</button>
         <Link href="/scenarios" className="btn">一覧へ戻る</Link>
+        {done && nextId !== null && <Link href={`/scenarios/${nextId}`} className="btn">次の問題へ</Link>}
       </div>
     </div>
   )
