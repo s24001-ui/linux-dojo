@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { completeLesson } from '@/app/actions'
 import { passes, toAbs } from '@/lib/condition'
@@ -11,6 +12,7 @@ import SaveError from './SaveError'
 import FileTree from './FileTree'
 
 export default function LessonView({ lesson, steps }: { lesson: Pick<LessonRow, 'code' | 'title'>; steps: StepRow[] }) {
+  const router = useRouter()
   const first = steps[0].setup_data // 初期ファイル構成は1ステップ目に入っている。2ステップ目以降は前の状態を引き継ぐ
   const term = useTerminal(makeFs(first ?? {}), first?.cwd ? toAbs(first.cwd) : undefined)
   const [step, setStep] = useState(0)
@@ -58,7 +60,14 @@ export default function LessonView({ lesson, steps }: { lesson: Pick<LessonRow, 
             <button className="btn btn-sub mt-3 !py-1.5 text-sm" onClick={() => setHint(true)} disabled={hint}>ヒントを見る</button>
             {hint && <p className="mt-3 rounded border-2 border-dashed border-amber-500 bg-amber-50 p-2 text-sm">💡 {cur.hint}</p>}
           </div>
-          <Terminal term={term} />
+          <Terminal
+            term={term}
+            onEmptyEnter={() => {
+              if (!cleared) return
+              if (last) router.push(`/lessons/${lesson.code}/quiz`)
+              else next()
+            }}
+          />
         </div>
         <FileTree fs={term.fs} cwd={term.cwd} diff={term.diff} className="h-72 lg:h-auto" />
       </div>
@@ -67,6 +76,7 @@ export default function LessonView({ lesson, steps }: { lesson: Pick<LessonRow, 
         <div className="flex flex-wrap items-center gap-4 rounded-lg border-2 border-green-600 bg-green-50 p-3">
           <p className="text-xl font-bold text-green-700">OK！</p>
           {last ? <Link href={`/lessons/${lesson.code}/quiz`} className="btn">確認テストへ進む</Link> : <button className="btn" onClick={next}>次のステップへ</button>}
+          <p className="text-sm text-green-800">Enter キーを押しても進めます。</p>
         </div>
       )}
 

@@ -101,7 +101,7 @@ const COLOR: Record<Line['kind'], string> = { in: 'text-[#9ad0ff]', out: '', err
 const TONE: Record<NonNullable<Line['tone']>, string> = { red: 'text-[#ff7b72]', green: 'text-[#7ee787]', yellow: 'text-[#e3b341]', cyan: 'text-[#56d4dd]', bold: 'font-bold' }
 
 // 疑似ターミナルの表示：Enterで実行、↑↓で過去の入力を呼び出す。新しい行が増えたら最下部へスクロール
-export default function Terminal({ term, className = 'h-72' }: { term: Term; className?: string }) {
+export default function Terminal({ term, className = 'h-72', onEmptyEnter }: { term: Term; className?: string; onEmptyEnter?: () => void }) {
   const [value, setValue] = useState('')
   const [pos, setPos] = useState<number | null>(null)
   const [cands, setCands] = useState<string[]>([]) // Tab補完の候補一覧
@@ -118,6 +118,11 @@ export default function Terminal({ term, className = 'h-72' }: { term: Term; cla
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       if (e.nativeEvent.isComposing) return // 日本語変換の確定Enterは無視
+      if (!value.trim() && onEmptyEnter) {
+        e.preventDefault()
+        onEmptyEnter()
+        return
+      }
       term.run(value, { ...tabUse.current })
       tabUse.current = { ...NO_TAB }
       setValue('')

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { recordQuizAnswer, saveQuizResult } from '@/app/actions'
 import { QUIZ_SIZE } from '@/lib/quiz'
 import type { LessonRow, QuizRow } from '@/lib/types'
@@ -34,6 +34,15 @@ function QuizBody({ lesson, questions, onFinish }: { lesson: Pick<LessonRow, 'co
   const [results, setResults] = useState<Record<number, boolean>>({}) // 問題ID → 正解したか
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<'answer' | 'result' | null>(null) // 保存に失敗したとき、画面で知らせる
+  const nextButton = useRef<HTMLButtonElement>(null)
+  const firstChoice = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (picked !== null) nextButton.current?.focus()
+  }, [picked])
+  useEffect(() => {
+    if (no > 0) firstChoice.current?.focus()
+  }, [no])
 
   if (!qs.length) return <p>このレッスンの問題がまだ登録されていません。</p>
   const q = qs[no]
@@ -82,7 +91,13 @@ function QuizBody({ lesson, questions, onFinish }: { lesson: Pick<LessonRow, 'co
         {q.choices.map((c, i) => {
           const style = picked === null ? 'border-[#444] bg-white hover:bg-[#f3f6fa]' : i === q.correct_index ? 'border-green-600 bg-green-100' : i === picked ? 'border-red-600 bg-red-100' : 'border-gray-300 bg-white opacity-60'
           return (
-            <button key={i} onClick={() => answer(i)} disabled={picked !== null} className={`rounded-lg border-2 px-4 py-3 text-left ${style}`}>
+            <button
+              key={i}
+              ref={i === 0 ? firstChoice : undefined}
+              onClick={() => answer(i)}
+              disabled={picked !== null}
+              className={`rounded-lg border-2 px-4 py-3 text-left ${style}`}
+            >
               <span className="mr-3 font-bold">{L[i]}</span>{c}
             </button>
           )
@@ -92,7 +107,7 @@ function QuizBody({ lesson, questions, onFinish }: { lesson: Pick<LessonRow, 'co
         <div className="space-y-3" aria-live="polite">
           <p className={`text-xl font-bold ${picked === q.correct_index ? 'text-green-700' : 'text-red-700'}`}>{picked === q.correct_index ? '正解' : '不正解'}</p>
           {q.explanation && <p className="card bg-[#f6f6f6]">{q.explanation}</p>}
-          <button className="btn" onClick={next} disabled={saving}>{last ? '結果を見る' : '次の問題へ'}</button>
+          <button ref={nextButton} className="btn" onClick={next} disabled={saving}>{last ? '結果を見る' : '次の問題へ'}</button>
           {saveError === 'answer' && <SaveError message="回答の一部を記録できませんでした（学習は続けられます）。" />}
           {saveError === 'result' && (
             <div className="space-y-2">
