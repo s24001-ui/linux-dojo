@@ -29,7 +29,6 @@ export default function ResultView({ lesson, nextLesson, items }: { lesson: Pick
 
       <div className="flex flex-wrap gap-3">
         <Link href={`/lessons/${lesson.code}/quiz`} className="btn btn-sub">もう一度受ける</Link>
-        <Link href={`/tests/${lesson.code}`} className="btn">実技テストへ進む</Link>
         {nextLesson && <Link href={`/lessons/${nextLesson.code}`} className="btn">次のレッスンへ</Link>}
       </div>
       <Link href="/" className="btn btn-sub">← トップへ戻る</Link>
