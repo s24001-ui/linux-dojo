@@ -5,11 +5,20 @@ import type { LessonRow, QuizRow } from '@/lib/types'
 export default function ResultView({ lesson, nextLesson, items }: { lesson: Pick<LessonRow, 'code' | 'title'>; nextLesson?: Pick<LessonRow, 'code'>; items: { n: number; q: QuizRow; ok: boolean }[] }) {
   const score = items.filter((x) => x.ok).length
   const wrong = items.filter((x) => !x.ok)
+  const allCorrect = items.length > 0 && score === items.length
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-2xl font-bold">{lesson.title}　確認テスト結果</h1>
-      <p className="card py-6 text-center text-4xl font-bold">{score} / {items.length} 問正解</p>
+      {allCorrect ? (
+        <section className="card border-green-300 bg-green-50 py-8 text-center" aria-labelledby="perfect-result-title">
+          <h2 id="perfect-result-title" className="text-3xl font-bold text-green-800 sm:text-4xl">全問正解！</h2>
+          <p className="mt-3 text-2xl font-bold text-green-700">{score} / {items.length} 問正解</p>
+          <p className="mt-3 font-medium text-green-800">すばらしい！学んだ内容がしっかり身についています。</p>
+        </section>
+      ) : (
+        <p className="card py-6 text-center text-4xl font-bold">{score} / {items.length} 問正解</p>
+      )}
 
       <div className="flex flex-wrap gap-2" aria-label="全問の結果">
         {items.map((x) => (
