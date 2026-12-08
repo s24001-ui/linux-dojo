@@ -72,9 +72,9 @@ async function Students() {
         <thead className="bg-[#f3f4f6]">
           <tr className="border-b border-[#d4d4d4]">
             <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">名前</th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">レッスン</th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">エラー修復</th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">シナリオ</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">レッスン進捗</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">エラー修復進捗</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">シナリオ進捗</th>
             <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">最終学習日</th>
           </tr>
         </thead>
