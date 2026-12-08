@@ -12,12 +12,20 @@ type Row = {
   last_active: string | null
 }
 
+type PracticeProgress = {
+  user_id: number
+  cleared_repairs: number
+  total_repairs: number
+  cleared_scenarios: number
+  total_scenarios: number
+}
+
 export default function AdminPage() {
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">先生用ページ</h1>
-        <p className="mt-1 text-sm text-gray-600">生徒の進捗（最終学習日が新しい順）</p>
+        <p className="mt-1 text-sm text-gray-600">最終学習日の新しい順に表示</p>
       </div>
       <Suspense fallback={<p>読み込み中…</p>}>
         <Students />
@@ -29,11 +37,28 @@ export default function AdminPage() {
 async function Students() {
   await connection()
   const sb = await createClient()
-  const { data, error } = await sb.rpc('admin_student_overview')
+  const [overviewRes, practiceRes] = await Promise.all([
+    sb.rpc('admin_student_overview'),
+    sb.rpc('admin_student_practice_overview'),
+  ])
+  const error = overviewRes.error ?? practiceRes.error
   if (error) return <p className="text-red-600">取得に失敗しました: {error.message}</p>
 
   // 最終学習日が新しい順。学習記録がない生徒は最後に、名前順で並べる
-  const rows = ((data ?? []) as Row[]).sort((a, b) => {
+  const overviewRows = (overviewRes.data ?? []) as Row[]
+  const practiceByUser = new Map(
+    ((practiceRes.data ?? []) as PracticeProgress[]).map((progress) => [progress.user_id, progress]),
+  )
+  const rows = overviewRows.map((row) => {
+    const practice = practiceByUser.get(row.user_id)
+    if (!practice) return null
+    return { ...row, practice }
+  })
+  if (rows.some((row) => row === null)) {
+    return <p className="text-red-600">修復・シナリオ進捗を取得できませんでした。</p>
+  }
+
+  const sortedRows = rows.filter((row) => row !== null).sort((a, b) => {
     if (!a.last_active && !b.last_active) return a.name.localeCompare(b.name, 'ja')
     if (!a.last_active) return 1
     if (!b.last_active) return -1
@@ -42,37 +67,34 @@ async function Students() {
   if (!rows.length) return <p>まだ生徒が登録されていません。</p>
 
   return (
-    <div className="card overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-[#444]">
-            <th className="py-2 pr-4">名前</th>
-            <th className="py-2 pr-4">レッスン進捗</th>
-            <th className="py-2">最終学習日</th>
+    <div className="card overflow-x-auto !p-0">
+      <table className="w-full min-w-[880px] text-left text-sm">
+        <thead className="bg-[#f3f4f6]">
+          <tr className="border-b border-[#d4d4d4]">
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">名前</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">レッスン</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">エラー修復</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">シナリオ</th>
+            <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-gray-700">最終学習日</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((r) => {
-            const pct = r.total_lessons ? Math.round((r.cleared_lessons / r.total_lessons) * 100) : 0
+        <tbody className="divide-y divide-[#d4d4d4]">
+          {sortedRows.map((r) => {
             return (
-              <tr key={r.user_id} className="border-b border-[#d4d4d4]">
-                <td className="py-3 pr-4">
-                  <Link href={`/admin/students/${r.user_id}`} className="font-bold text-[#3d5a80] underline">
-                    {r.name}
+              <tr key={r.user_id} className="align-middle transition-colors hover:bg-[#f8fafc]">
+                <td className="min-w-[220px] whitespace-nowrap p-0">
+                  <Link
+                    href={`/admin/students/${r.user_id}`}
+                    className="group block px-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#3d5a80] hover:bg-[#eef2f7]"
+                  >
+                    <span className="block text-base font-bold text-[#3d5a80] underline">{r.name}</span>
+                    <span className="mt-1 block text-sm text-gray-600 group-hover:underline">{r.email}</span>
                   </Link>
-                  <p className="text-xs text-gray-600">{r.email}</p>
                 </td>
-                <td className="py-3 pr-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-3 w-32 overflow-hidden rounded-full bg-[#d4d4d4]">
-                      <div className="h-full rounded-full bg-[#3d5a80]" style={{ width: `${pct}%` }} />
-                    </div>
-                    <span className="font-bold text-[#3d5a80]">
-                      {r.cleared_lessons} / {r.total_lessons}
-                    </span>
-                  </div>
-                </td>
-                <td className="py-3">
+                <td className="px-4 py-4"><ProgressCell cleared={r.cleared_lessons} total={r.total_lessons} /></td>
+                <td className="px-4 py-4"><ProgressCell cleared={r.practice.cleared_repairs} total={r.practice.total_repairs} /></td>
+                <td className="px-4 py-4"><ProgressCell cleared={r.practice.cleared_scenarios} total={r.practice.total_scenarios} /></td>
+                <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-700">
                   {r.last_active
                     ? new Date(r.last_active).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' })
                     : '－'}
@@ -82,6 +104,18 @@ async function Students() {
           })}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+function ProgressCell({ cleared, total }: { cleared: number; total: number }) {
+  const pct = total ? Math.round((cleared / total) * 100) : 0
+  return (
+    <div className="flex min-w-[8rem] items-center gap-2">
+      <div className="h-3 w-20 shrink-0 overflow-hidden rounded-full bg-[#d4d4d4]">
+        <div className="h-full rounded-full bg-[#3d5a80]" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="whitespace-nowrap text-sm font-bold text-[#3d5a80]">{cleared} / {total}</span>
     </div>
   )
 }

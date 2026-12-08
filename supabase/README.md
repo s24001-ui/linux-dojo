@@ -3,6 +3,7 @@
 1. Supabase ダッシュボード → **SQL Editor** で、次の順に実行する
    1. `schema.sql` … テーブル・索引・アクセス制限（RLS）を作る
    2. `seed.sql` … レッスン3つ・ステップ・問題（確認テスト／実技／エラー修復／シナリオ）を入れる
+   3. 管理者ページを使う場合は、管理者判定用の `is_teacher()` を作成したあと `admin_progress.sql` を実行する
 2. すでに `users` テーブルがある場合、`schema.sql` はそのテーブルを作り直さない。
    `auth_user_id`（uuid, UNIQUE）・`google_id`・`email`・`name`・`xp`・`created_at`・`updated_at` の列がそろっているか確認すること。
 3. どちらも、2回実行しても壊れない（`seed.sql` の問題は、`questions` が空のときだけ入る）。
