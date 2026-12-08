@@ -119,10 +119,10 @@ async function Top() {
                 const isCleared = cleared.has(l.code)
                 return (
                   <li key={l.id}>
-                    <div className="card flex min-h-16 items-center justify-between gap-3 transition-transform hover:bg-[#f3f6fa]">
+                    <div className="card relative flex min-h-16 items-center justify-between gap-3 transition-transform hover:bg-[#f3f6fa]">
                       <Link
                         href={`/lessons/${l.code}`}
-                        className="font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3d5a80]"
+                        className="font-bold before:absolute before:inset-0 before:rounded-lg focus-visible:before:outline-2 focus-visible:before:outline-offset-2 focus-visible:before:outline-[#3d5a80]"
                       >
                         {no}. {l.title}
                       </Link>
@@ -134,7 +134,7 @@ async function Top() {
                         {isCleared && (
                           <Link
                             href={`/lessons/${l.code}/quiz`}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#3d5a80] bg-[#eef2f7] px-2.5 py-1 text-xs font-bold text-[#3d5a80] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3d5a80]"
+                            className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-[#3d5a80] bg-[#eef2f7] px-2.5 py-1 text-xs font-bold text-[#3d5a80] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3d5a80]"
                           >
                             <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
                               <rect x="3.5" y="2.5" width="9" height="11" rx="1" />
