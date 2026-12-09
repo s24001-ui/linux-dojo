@@ -177,6 +177,7 @@ export default function Terminal({ term, className = 'h-72', onEmptyEnter }: { t
         <span className="shrink-0 text-[#9ad0ff]">{shortPath(term.cwd)}$&nbsp;</span>
         <input
           ref={input}
+          autoFocus
           value={value}
           onChange={(e) => {
             setValue(e.target.value)
