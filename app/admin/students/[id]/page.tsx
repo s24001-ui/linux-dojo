@@ -62,8 +62,11 @@ async function Detail({ params }: { params: PageProps<'/admin/students/[id]'>['p
 
   return (
     <div className="space-y-6">
-      <Link href="/admin" className="text-sm text-[#3d5a80] underline">
-        ← 生徒一覧へ
+      <Link
+        href="/admin"
+        className="btn btn-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3d5a80]"
+      >
+        ← 生徒一覧へ戻る
       </Link>
 
       <section className="card">
