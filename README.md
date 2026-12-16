@@ -10,7 +10,14 @@ DOJO_DEMO_DATA=false
 
 上記のように設定すると、開発環境でも通常のログイン・先生権限チェックと Supabase のデータを使います。
 
-デプロイ先で疑似データを表示する場合は、環境変数 `DOJO_DEMO_DATA=true` を設定して再デプロイしてください。疑似データを使う `/admin` と `/admin/students/*` のみログイン不要で開けます。実データは表示されず、`/admin/add-admin` は先生権限が必要です。疑似データを表示しない場合は環境変数を設定しないでください。
+#### Vercel での設定
+
+1. Vercel のプロジェクトで **Settings → Environment Variables** を開きます。
+2. `DOJO_DEMO_DATA` を追加し、値を `true`、適用先を **Production** にして保存します（Previewでも使う場合はPreviewも選択）。
+3. **Deployments** から最新のProductionデプロイを再デプロイします。環境変数を保存しただけでは、既存デプロイには反映されません。
+4. デプロイ後に `/admin` を開きます。
+
+有効時は疑似データを使う `/admin` と `/admin/students/*` のみログイン不要で開けます。実データは表示されず、`/admin/add-admin` は先生権限が必要です。疑似データを無効にする場合は変数を削除するか `false` にして、再デプロイしてください。
 
 ## 画面変更と修正箇所
 
