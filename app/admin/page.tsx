@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { demoStudents, isDemoDataEnabled } from '@/lib/demo-data'
 
 type Row = {
   user_id: number
@@ -20,6 +21,8 @@ type PracticeProgress = {
   total_scenarios: number
 }
 
+type StudentRow = Row & { practice: PracticeProgress }
+
 export default function AdminPage() {
   return (
     <div className="space-y-6">
@@ -27,6 +30,11 @@ export default function AdminPage() {
         <h1 className="text-2xl font-bold">先生用ページ</h1>
         <p className="mt-1 text-sm text-gray-600">最終学習日の新しい順に表示</p>
       </div>
+      {isDemoDataEnabled() && (
+        <p className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+          デモ表示：以下は疑似データです
+        </p>
+      )}
       <Suspense fallback={<p>読み込み中…</p>}>
         <Students />
       </Suspense>
@@ -36,6 +44,10 @@ export default function AdminPage() {
 
 async function Students() {
   await connection()
+  if (isDemoDataEnabled()) {
+    return <StudentRows rows={demoStudents} />
+  }
+
   const sb = await createClient()
   const [overviewRes, practiceRes] = await Promise.all([
     sb.rpc('admin_student_overview'),
@@ -58,13 +70,17 @@ async function Students() {
     return <p className="text-red-600">修復・シナリオ進捗を取得できませんでした。</p>
   }
 
-  const sortedRows = rows.filter((row) => row !== null).sort((a, b) => {
+  return <StudentRows rows={rows.filter((row): row is StudentRow => row !== null)} />
+}
+
+function StudentRows({ rows }: { rows: StudentRow[] }) {
+  const sortedRows = rows.toSorted((a, b) => {
     if (!a.last_active && !b.last_active) return a.name.localeCompare(b.name, 'ja')
     if (!a.last_active) return 1
     if (!b.last_active) return -1
     return new Date(b.last_active).getTime() - new Date(a.last_active).getTime()
   })
-  if (!rows.length) return <p>まだ生徒が登録されていません。</p>
+  if (!sortedRows.length) return <p>まだ生徒が登録されていません。</p>
 
   return (
     <div className="card overflow-x-auto !p-0">

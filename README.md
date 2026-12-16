@@ -1,5 +1,21 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## デモ表示
+
+開発環境では先生用ページを疑似データで表示します。`npm run dev` のあと `/admin` を開いてください。ログインや先生権限の設定は不要です。
+
+```env
+DOJO_DEMO_DATA=false
+```
+
+上記のように設定すると、開発環境でも通常のログイン・先生権限チェックと Supabase のデータを使います。デモモードは開発環境でのみ有効です。
+
+## 画面変更と修正箇所
+
+- マイページのメールアドレスは、初期状態では「非表示」です。「表示」ボタンで表示・非表示を切り替えます。
+- 表示切り替えの動作や文言を変更する場合は [`components/EmailVisibility.tsx`](./components/EmailVisibility.tsx) を編集します。
+- マイページで表示する位置やメールアドレスの渡し方を変更する場合は [`app/(main)/mypage/page.tsx`](./app/(main)/mypage/page.tsx) を編集します。
+
 ## Getting Started
 
 First, run the development server:

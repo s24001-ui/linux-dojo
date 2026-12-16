@@ -1,9 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { isDemoDataEnabled } from '@/lib/demo-mode'
 
 // ログイン判定：未ログインで /auth/login 以外を開いたら、ログイン画面へ移動する。
 // ログイン済みで /auth/login を開いたら、トップページへ移動する。
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  const isTeacherDemoPath =
+    pathname === '/admin' || pathname === '/admin/students' || pathname.startsWith('/admin/students/')
+  if (isDemoDataEnabled() && isTeacherDemoPath) return NextResponse.next()
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -19,7 +25,6 @@ export async function proxy(request: NextRequest) {
 
   const { data, error } = await supabase.auth.getClaims()
   const isAuthenticated = !error && Boolean(data?.claims.sub)
-  const { pathname } = request.nextUrl
 
   if (!isAuthenticated && !pathname.startsWith('/auth/')) {
     return NextResponse.redirect(new URL('/auth/login', request.url))

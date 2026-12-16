@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import LogoutButton from '@/components/LogoutButton'
+import EmailVisibility from '@/components/EmailVisibility'
 import { getLessonOverview, getMe, getRepairs, getScenarios } from '@/lib/db'
 import { QUIZ_SIZE } from '@/lib/quiz'
 
@@ -34,7 +35,7 @@ async function My() {
           <p className="text-sm text-gray-600">表示名</p>
           <p className="font-bold">{me?.name ?? '－'}</p>
           <p className="mt-3 text-sm text-gray-600">メールアドレス</p>
-          <p className="font-bold">{me?.email ?? '－'}</p>
+          <EmailVisibility email={me?.email ?? null} />
         </section>
         <section className="card">
           <h2 className="mb-2 font-bold">学習の記録</h2>

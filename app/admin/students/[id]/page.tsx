@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase-server'
 import LessonTable from '@/components/LessonTable'
 import PracticeSection from '@/components/PracticeSection'
 import HistorySection, { type History } from '@/components/HistorySection'
+import { getDemoStudentDetail, isDemoDataEnabled } from '@/lib/demo-data'
 
 type Detail = {
   user: { id: number; name: string; email: string; created_at: string } | null
@@ -45,16 +46,25 @@ async function Detail({ params }: { params: PageProps<'/admin/students/[id]'>['p
   const userId = Number(id)
   if (!Number.isInteger(userId)) notFound()
 
-  const sb = await createClient()
-  const [detailRes, historyRes] = await Promise.all([
-    sb.rpc('admin_student_detail', { p_user_id: userId }),
-    sb.rpc('admin_student_history', { p_user_id: userId }),
-  ])
-  const err = detailRes.error ?? historyRes.error
-  if (err) return <p className="text-red-600">取得に失敗しました: {err.message}</p>
+  let d: Detail
+  let history: History
+  if (isDemoDataEnabled()) {
+    const demo = getDemoStudentDetail(userId)
+    if (!demo) notFound()
+    d = demo.detail
+    history = demo.history
+  } else {
+    const sb = await createClient()
+    const [detailRes, historyRes] = await Promise.all([
+      sb.rpc('admin_student_detail', { p_user_id: userId }),
+      sb.rpc('admin_student_history', { p_user_id: userId }),
+    ])
+    const err = detailRes.error ?? historyRes.error
+    if (err) return <p className="text-red-600">取得に失敗しました: {err.message}</p>
+    d = detailRes.data as Detail
+    history = historyRes.data as History
+  }
 
-  const d = detailRes.data as Detail
-  const history = historyRes.data as History
   if (!d.user) notFound()
 
   const cleared = d.lessons.filter((l) => l.completed_at).length
@@ -62,6 +72,11 @@ async function Detail({ params }: { params: PageProps<'/admin/students/[id]'>['p
 
   return (
     <div className="space-y-6">
+      {isDemoDataEnabled() && (
+        <p className="rounded border border-amber-400 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+          デモ表示：以下は疑似データです
+        </p>
+      )}
       <Link
         href="/admin"
         className="btn btn-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3d5a80]"

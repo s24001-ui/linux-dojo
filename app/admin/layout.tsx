@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
 import { requireTeacher } from '@/lib/admin'
+import { isDemoDataEnabled } from '@/lib/demo-mode'
 import AdminHeader from '@/components/AdminHeader'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -22,6 +23,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 // 先生でなければトップへ戻す
 async function Guard({ children }: { children: React.ReactNode }) {
   await connection()
-  await requireTeacher()
+  if (!isDemoDataEnabled()) await requireTeacher()
   return <>{children}</>
 }
