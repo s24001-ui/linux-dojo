@@ -8,7 +8,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 DOJO_DEMO_DATA=false
 ```
 
-上記のように設定すると、開発環境でも通常のログイン・先生権限チェックと Supabase のデータを使います。デモモードは開発環境でのみ有効です。
+上記のように設定すると、開発環境でも通常のログイン・先生権限チェックと Supabase のデータを使います。
+
+デプロイ先で疑似データを表示する場合は、環境変数 `DOJO_DEMO_DATA=true` を設定して再デプロイしてください。疑似データを使う `/admin` と `/admin/students/*` のみログイン不要で開けます。実データは表示されず、`/admin/add-admin` は先生権限が必要です。疑似データを表示しない場合は環境変数を設定しないでください。
 
 ## 画面変更と修正箇所
 

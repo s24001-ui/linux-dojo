@@ -1,12 +1,16 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { requireTeacher } from '@/lib/admin'
+import { isDemoDataEnabled } from '@/lib/demo-mode'
 import AddAdminForm from '@/components/AddAdminForm'
 import RemoveAdminButton from '@/components/RemoveAdminButton'
 
 type Teacher = { email: string; name: string | null; registered: boolean; is_self: boolean }
 
-export default function AddAdminPage() {
+export default async function AddAdminPage() {
+  if (isDemoDataEnabled()) await requireTeacher()
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">管理者の追加</h1>
