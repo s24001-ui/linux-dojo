@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 
 // 全画面共通のヘッダー：アプリのタイトルと、主要画面へのナビゲーション
 const NAV = [
-  { href: '/', label: 'トップ' },
+  { href: '/', label: 'レッスン' },
   { href: '/repair', label: 'エラー修復' },
   { href: '/scenarios', label: 'シナリオ' },
   { href: '/mypage', label: 'マイページ' },
